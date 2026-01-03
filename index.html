@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ქართული იდიომები</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', sans-serif;
+            background-color: #f8fafc;
+            margin: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        .perspective-1000 { perspective: 1000px; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .transform-style-3d { transform-style: preserve-3d; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slideUp { animation: slideUp 0.4s ease-out forwards; }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useMemo } = React;
+
+        // --- მონაცემთა ბაზა ---
+        const IDIOMS = [
+            { phrase: "აბუჩად აგდება", definition: "არაფრად ჩაგდება, ანგარიშის გაუწევლობა, დამცირება", inflectedForm: "„აბუჩად“ ამიგდონ", maskedSentence: "როგორ, ჩემი შვილობილის საცოლო სხვამ უნდა გამოარჩიოს და მე ________ო...", fullExample: "თინათინს გულში ეწყინა ეს რჩევა: როგორ, ჩემი შვილობილის საცოლო სხვამ უნდა გამოარჩიოს და მე „აბუჩად“ ამიგდონო...", author: "ე. ნინოშვილი" },
+            { phrase: "ავ თვალს არ ენახვება", definition: "ძალიან კარგია, ლამაზია, მშვენიერია", inflectedForm: "ავ თვალს არ ენახვებოდა", maskedSentence: "ყანა წამიხდა, რა ყანა! ________!", fullExample: "ყანა წამიხდა, რა ყანა! ავ თვალს არ ენახვებოდა!", author: "რ. ერისთავი" },
+            { phrase: "აირია მონასტერი", definition: "არეულობა და უთავბოლობა გამეფდა, უწესრიგობა დაიწყო", inflectedForm: "აირია მონასტერი", maskedSentence: "მაშ ასე, ბატონო, − ________, აღარ ვიცი, რა ვიხმარო, − ბატონო, მოქალაქე თუ ამხანაგო", fullExample: "მაშ ასე, ბატონო, − აირია მონასტერი, აღარ ვიცი, რა ვიხმარო, − ბატონო, მოქალაქე თუ ამხანაგო", author: "მ. ჯავახიშვილი" },
+            { phrase: "ალმაცერად ყურება", definition: "უნდობლად, ეჭვით მოკიდება", inflectedForm: "ალმაცერად მიყურებს", maskedSentence: "ხომ იცი ჩემი მდგომარეობა, ________ ყველა", fullExample: "ხომ იცი ჩემი მდგომარეობა, ალმაცერად მიყურებს ყველა", author: "ნ. ლორთქიფანიძე" },
+            { phrase: "ალმურის ასვლა", definition: "გაწითლება, ალეწვა (სახეზე)", inflectedForm: "ალმური აუვიდა", maskedSentence: "ცოლქმრობის გაგონებაზე ქრისტინე შეკრთა, სახეზე ________", fullExample: "ცოლქმრობის გაგონებაზე ქრისტინე შეკრთა, სახეზე ალმური აუვიდა", author: "ე. ნინოშვილი" },
+            { phrase: "ალღოს აღება", definition: "წინასწარ მიხვედრა, გაგება, შეტყობა; შეგუება, თავის გართმევა", inflectedForm: "ალღო არ აეღოთ", maskedSentence: "ვითომ მარტო ლეკების დასასჯელად წავიდა ვახტანგი, რომ სპარსელებს ________ და არ მომზადებულიყვნენ", fullExample: "ვითომ მარტო ლეკების დასასჯელად წავიდა ვახტანგი, რომ სპარსელებს ალღო არ აეღოთ და არ მომზადებულიყვნენ", author: "ილია ჭავჭავაძე" },
+            { phrase: "ამ ქვეყნისა აღარ არის", definition: "მომაკვდავია, ძალიან ცუდად მყოფი", inflectedForm: "ამ ქვეყნისა აღარ არის", maskedSentence: "კაცმა რომ ჰნახოს, იტყოდა: ეს ________, პირი იმ ქვეყნისაკენ აქვს მიბრუნებულიო", fullExample: "კაცმა რომ ჰნახოს, იტყოდა: ეს ამ ქვეყნისა აღარ არის, პირი იმ ქვეყნისაკენ აქვს მიბრუნებულიო", author: "ილია ჭავჭავაძე" },
+            { phrase: "ამღვრეულ წყალში თევზის ჭერა", definition: "არეულობის გამოყენება პირადი ინტერესებისათვის", inflectedForm: "ამღვრეულ წყალში თევზის ჭერას", maskedSentence: "ალღო აართო ამ დომხალივით არეულ ხალხს და მიჰყო ხელი ________", fullExample: "ალღო აართო ამ დომხალივით არეულ ხალხს და მიჰყო ხელი ამღვრეულ წყალში თევზის ჭერას", author: "ვ. ბარნოვი" },
+            { phrase: "ანგარიშის გასწორება", definition: "სამაგიეროს გადახდა, მიზღვა, შურისძიება", inflectedForm: "გავუსწოროთ ანგარიში", maskedSentence: "მოსისხლე მტერი კარზე მოგვადგა და ჩვენ კი ბატონებს უნდა ________? არ გვინდა! დრო არ არის!", fullExample: "მოსისხლე მტერი კარზე მოგვადგა და ჩვენ კი ბატონებს უნდა გავუსწოროთ ანგარიში? არ გვინდა! დრო არ არის!", author: "მ. ჯავახიშვილი" },
+            { phrase: "ანგარიშის გაწევა", definition: "გათვალისწინება, მხედველობაში მიღება, ყურადღების მიქცევა", inflectedForm: "ანგარიში გაეწია", maskedSentence: "მოხუცებული მამა სანამ ცოცხალი იყო, იგი იძულებული ხდებოდა მისი ჭირვეულობისათვის ________", fullExample: "მოხუცებული მამა სანამ ცოცხალი იყო, იგი იძულებული ხდებოდა მისი ჭირვეულობისათვის ანგარიში გაეწია", author: "კ. გამსახურდია" },
+            { phrase: "ანგელოზების დაფრთხობა", definition: "შეშინება, დაფრთხობა", inflectedForm: "დაუფრთხე ანგელოზები", maskedSentence: "თუ ჩემი სიკეთე გსურს, ________ მაგ უსინდისოს!", fullExample: "თუ ჩემი სიკეთე გსურს, დაუფრთხე ანგელოზები მაგ უსინდისოს!", author: "დ. კლდიაშვილი" },
+            { phrase: "ანკესზე წამოგება", definition: "მოტყუება, ვისიმე ხრიკების მსხვერპლად გახდომა, მახეში გაბმა", inflectedForm: "წამოეგება", maskedSentence: "გერაც ტყვილა ფიქრობს, რომ გოჩა ასე ადვილად ________ მის მიერ გადმოსროლილ ანკესს", fullExample: "გერაც ტყვილა ფიქრობს, რომ გოჩა ასე ადვილად წამოეგება მის მიერ გადმოსროლილ ანკესს", author: "ლ. ქიაჩელი" },
+            { phrase: "არამკითხე მოამბე", definition: "მეტიჩარა, ის ვინც სხვის საქმეში თვითნებურად ერევა", inflectedForm: "არამკითხე მოამბესავით", maskedSentence: "________ მეტიჩრობენ", fullExample: "არამკითხე მოამბესავით მეტიჩრობენ", author: "ილია ჭავჭავაძე" },
+            { phrase: "არც აცივა, არც აცხელა", definition: "სწრაფად, ანაზდად, დაუყოვნებლად ჩაიდინა რამე", inflectedForm: "არც აცივა, არც აცხელა", maskedSentence: "ყაშა ლაზარემ ________: რუსული თოფი ათიოდეჯერ დასცალა, ირგვლივ ქოთი ასტეხა და საომარი ცეცხლი დაანთო", fullExample: "ყაშა ლაზარემ არც აცივა, არც აცხელა: რუსული თოფი ათიოდეჯერ დასცალა, ირგვლივ ქოთი ასტეხა და საომარი ცეცხლი დაანთო", author: "მ. ჯავახიშვილი" },
+            { phrase: "არც მწვადი დაწვა, არც შამფური", definition: "მოხერხებულად გაკეთება, რომ არც ერთ მხარეს ავნოს, არც მეორეს", inflectedForm: "არც შამფურს დასწვავდი და არც მწვადსა", maskedSentence: "გეგონა, ________? მგელსაც გააძღობდი და ბატკანსაც გადაარჩენდი?", fullExample: "გეგონა, არც შამფურს დასწვავდი და არც მწვადსა? მგელსაც გააძღობდი და ბატკანსაც გადაარჩენდი?", author: "მ. ჯავახიშვილი" },
+            { phrase: "არც ღვინო, არც წყალი", definition: "უხეირო, უგერგილო, გაურკვეველი", inflectedForm: "არც წყალი იყვნენ და არც ღვინო", maskedSentence: "უმცროსი რძლები ხომ ________, ვერც ავს იგებდნენ და ვერც კარგს, რასაც მათი ქმარ-მამამთილი იმოქმედებდნენ, ყველაფერი კარგი და პატიოსანი ეგონათ", fullExample: "უმცროსი რძლები ხომ არც წყალი იყვნენ და არც ღვინო, ვერც ავს იგებდნენ და ვერც კარგს, რასაც მათი ქმარ-მამამთილი იმოქმედებდნენ, ყველაფერი კარგი და პატიოსანი ეგონათ", author: "ბან." },
+            { phrase: "ასე გასინჯეთ!", definition: "თქვენ წარმოიდგინეთ!", inflectedForm: "ასე გასინჯეთ", maskedSentence: "________, ბავშვებიც კი დასტიროდნენ კეთილ, ჭკვიან მოხუცებულ სოლომონას", fullExample: "ასე გასინჯეთ, ბავშვებიც კი დასტიროდნენ კეთილ, ჭკვიან მოხუცებულ სოლომონას", author: "ნ. ლომოური" },
+            { phrase: "აუტკივარი თავის ატკივება", definition: "უსარგებლო პრობლემის შექმნა, თავის ცუდ მდგომარეობაში ჩაყენება", inflectedForm: "აუტკივარ თავს რაზე იტკივებ", maskedSentence: "რა გინდა, ძმავ, ________ ძალათი?", fullExample: "რა გინდა, ძმავ, აუტკივარ თავს რაზე იტკივებ ძალათი?", author: "ა. ცაგარელი" },
+            { phrase: "აფრას აშვება", definition: "დაურიდებლად მოქცევა, აწყვეტა", inflectedForm: "აფრა არ აუშვა", maskedSentence: "ჰა, ________ შენებურად, − უთხრა ღიმილით ქალმა", fullExample: "ჰა, აფრა არ აუშვა შენებურად, − უთხრა ღიმილით ქალმა", author: "ილია ჭავჭავაძე" },
+            { phrase: "აქილევსის ქუსლი", definition: "ვისიმე ან რისამე სუსტი მხარე", inflectedForm: "აქილევსის ქუსლი", maskedSentence: "ეს საკითხი მისი ________ აღმოჩნდა", fullExample: "ეს საკითხი მისი აქილევსის ქუსლი აღმოჩნდა", author: "მითოლოგია" },
+            { phrase: "აღვირის ამოდება", definition: "შეზღუდვა, დამორჩილება", inflectedForm: "აღვირი ამოიდო", maskedSentence: "შეტოკდა კიდევაც, მაგრამ უმალვე ________, ღრმად ამოიხვნეშა, რამდენჯერმე მოინაცვლა ფეხი და კედელს ისევ კედელივით მიეყრდნო", fullExample: "შეტოკდა კიდევაც, მაგრამ უმალვე აღვირი ამოიდო, ღრმად ამოიხვნეშა, რამდენჯერმე მოინაცვლა ფეხი და კედელს ისევ კედელივით მიეყრდნო", author: "მ. ჯავახიშვილი" },
+            { phrase: "აღვირის მიშვება", definition: "თავისუფლად, შეუზღუდველად მოქმედების უფლების მიცემა", inflectedForm: "მიუშვა აღვირი", maskedSentence: "ლუარსაბიც დათვრა, ________ ღვინისაგან მოდუნებულს ენასა და მოჰყვა უგზოუკვლო ტიტინს", fullExample: "ლუარსაბიც დათვრა, მიუშვა აღვირი ღვინისაგან მოდუნებულს ენასა და მოჰყვა უგზოუკვლო ტიტინს", author: "ილია ჭავჭავაძე" }
+        ];
+
+        // --- კომპონენტები ---
+
+        const Flashcard = ({ idiom }) => {
+            const [flipped, setFlipped] = useState(false);
+            return (
+                <div className="w-full max-w-md h-80 perspective-1000 cursor-pointer mx-auto" onClick={() => setFlipped(!flipped)}>
+                    <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${flipped ? 'rotate-y-180' : ''}`}>
+                        <div className="absolute inset-0 backface-hidden bg-white border-2 border-indigo-100 rounded-[2.5rem] shadow-xl flex flex-col items-center justify-center p-8">
+                            <span className="text-indigo-400 text-xs font-bold uppercase tracking-wider mb-4">იდიომა</span>
+                            <h2 className="text-3xl font-black text-slate-800 text-center leading-tight">{idiom.phrase}</h2>
+                            <p className="mt-10 text-slate-400 text-sm font-bold animate-pulse">დააჭირე ამოსატრიალებლად</p>
+                        </div>
+                        <div className="absolute inset-0 backface-hidden bg-indigo-600 rounded-[2.5rem] shadow-xl flex flex-col items-center justify-center p-10 rotate-y-180">
+                            <span className="text-indigo-200 text-xs font-bold uppercase tracking-wider mb-4">განმარტება</span>
+                            <p className="text-2xl font-bold text-white text-center leading-relaxed">{idiom.definition}</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Quiz = () => {
+            const [questions, setQuestions] = useState([]);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [score, setScore] = useState(0);
+            const [finished, setFinished] = useState(false);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+
+            const generateQuiz = useCallback(() => {
+                const shuffled = [...IDIOMS].sort(() => 0.5 - Math.random());
+                const quizQuestions = shuffled.map((idiom, index) => {
+                    const correctPhrase = idiom.phrase;
+                    const wrongOptions = IDIOMS.filter(i => i.phrase !== correctPhrase).sort(() => 0.5 - Math.random()).slice(0, 3).map(i => i.phrase);
+                    const options = [...wrongOptions, correctPhrase].sort(() => 0.5 - Math.random());
+                    return { id: `q-${index}`, maskedSentence: idiom.maskedSentence, correctPhrase, inflectedForm: idiom.inflectedForm, options };
+                });
+                setQuestions(quizQuestions);
+                setCurrentIdx(0); setScore(0); setFinished(false); setSelectedOption(null); setIsCorrect(null);
+            }, []);
+
+            useEffect(() => { generateQuiz(); }, [generateQuiz]);
+
+            const handleSelect = (option) => {
+                if (selectedOption) return;
+                const current = questions[currentIdx];
+                setSelectedOption(option);
+                const correct = option === current.correctPhrase;
+                setIsCorrect(correct);
+                if (correct) setScore((s) => s + 1);
+            };
+
+            const handleNext = () => {
+                if (currentIdx < questions.length - 1) {
+                    setCurrentIdx(currentIdx + 1); setSelectedOption(null); setIsCorrect(null);
+                } else { setFinished(true); }
+            };
+
+            if (finished) return (
+                <div className="bg-white p-12 rounded-[3.5rem] shadow-2xl text-center max-w-xl mx-auto border border-indigo-50 animate-fadeIn mt-10">
+                    <div className="text-8xl mb-6">🎯</div>
+                    <h2 className="text-4xl font-black text-slate-800 mb-4">ტესტი დასრულდა</h2>
+                    <p className="text-slate-600 mb-10 text-2xl leading-relaxed">თქვენ <span className="text-indigo-600 font-black">{questions.length}</span>-დან სწორად უპასუხეთ <span className="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-2xl font-black">{score}</span> შეკითხვას.</p>
+                    <button onClick={generateQuiz} className="bg-indigo-600 hover:bg-indigo-700 text-white px-12 py-5 rounded-3xl font-black text-xl shadow-xl transition-all active:scale-95">თავიდან დაწყება</button>
+                </div>
+            );
+
+            if (questions.length === 0) return null;
+            const current = questions[currentIdx];
+
+            return (
+                <div className="w-full max-w-4xl mx-auto px-4">
+                    <div className="mb-12">
+                        <div className="flex justify-between items-end mb-4">
+                            <div className="flex flex-col">
+                                <span className="text-slate-400 text-sm font-black uppercase tracking-widest mb-1">პროგრესი</span>
+                                <span className="text-indigo-600 font-black text-2xl">{currentIdx + 1} / {questions.length}</span>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-slate-400 text-sm font-black uppercase tracking-widest mb-1">სწორი</span>
+                                <div className="text-green-500 font-black text-2xl">{score}</div>
+                            </div>
+                        </div>
+                        <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div className="bg-indigo-600 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}></div>
+                        </div>
+                    </div>
+                    <div className="bg-white p-10 md:p-16 rounded-[3.5rem] shadow-2xl border border-slate-50 mb-10 relative">
+                        <div className="absolute top-10 left-0 w-1.5 h-20 bg-indigo-500 rounded-r-full"></div>
+                        <h3 className="text-slate-400 font-black text-xs uppercase tracking-[0.2em] mb-8 text-center">შეავსეთ გამოტოვებული ადგილი:</h3>
+                        <div className="bg-slate-50 p-8 md:p-14 rounded-[2.5rem] mb-12 border border-slate-100 shadow-inner">
+                            <p className="text-2xl md:text-3xl font-bold text-slate-800 leading-[1.8] text-center italic">
+                                {current.maskedSentence.split('________').map((part, i, arr) => (
+                                    <React.Fragment key={i}>
+                                        {part}
+                                        {i < arr.length - 1 && (
+                                            <span className={`mx-2 inline-flex min-w-[200px] h-14 items-center justify-center px-4 py-2 rounded-2xl border-b-4 transition-all duration-300 ${
+                                                selectedOption 
+                                                ? 'bg-green-500 border-green-600 text-white scale-105 shadow-md'
+                                                : 'bg-white border-indigo-200 text-transparent animate-pulse shadow-sm'
+                                            }`}>
+                                                <span className="text-xl md:text-2xl font-black truncate">
+                                                    {selectedOption ? current.inflectedForm : '...........'}
+                                                </span>
+                                            </span>
+                                        )}
+                                    </React.Fragment>
+                                ))}
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+                            {current.options.map((option, idx) => {
+                                let stateStyle = 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-0.5';
+                                if (selectedOption) {
+                                    if (option === current.correctPhrase) {
+                                        stateStyle = 'bg-green-100 border-green-600 text-green-800 shadow-md ring-2 ring-green-100 scale-105 z-10';
+                                    } else if (option === selectedOption) {
+                                        stateStyle = 'bg-red-500 border-red-700 text-white shadow-lg ring-2 ring-red-100';
+                                    } else {
+                                        stateStyle = 'bg-slate-50 border-slate-100 text-slate-400 opacity-40 scale-95';
+                                    }
+                                }
+                                return (
+                                    <button key={idx} disabled={!!selectedOption} onClick={() => handleSelect(option)} className={`p-6 text-center rounded-3xl border-2 font-black text-lg transition-all duration-300 ${stateStyle}`}>
+                                        {option}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {selectedOption && (
+                            <div className="mt-14 pt-10 border-t border-slate-100 animate-slideUp">
+                                <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+                                    <div className="flex items-start space-x-5">
+                                        <div className={`mt-1 w-16 h-16 rounded-3xl flex items-center justify-center text-4xl shadow-lg transition-transform animate-bounce ${isCorrect ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>{isCorrect ? '✓' : '✕'}</div>
+                                        <div className="flex-1">
+                                            <p className={`font-black text-2xl mb-2 ${isCorrect ? 'text-green-600' : 'text-red-600'}`}>{isCorrect ? 'სწორია!' : 'არასწორია!'}</p>
+                                            {!isCorrect && <p className="text-slate-500 font-bold mb-2 italic">სწორი პასუხი იყო: <span className="text-green-600 font-black underline decoration-green-200 underline-offset-4">{current.correctPhrase}</span></p>}
+                                            <div className="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
+                                                <p className="text-sm text-slate-600 leading-relaxed font-bold"><span className="text-indigo-600 uppercase text-[10px] tracking-widest block mb-1">განმარტება:</span>{IDIOMS.find(i => i.phrase === current.correctPhrase)?.definition}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button onClick={handleNext} className="w-full md:w-auto bg-slate-900 text-white px-14 py-5 rounded-[2rem] font-black text-xl hover:bg-indigo-600 transition-all hover:translate-x-2 shadow-xl active:scale-95">{currentIdx < questions.length - 1 ? 'შემდეგი' : 'შედეგები'}</button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('FLASHCARDS');
+            const [cardIdx, setCardIdx] = useState(0);
+
+            return (
+                <div className="min-h-screen bg-slate-50 pb-20">
+                    <header className="bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-900 text-white py-16 px-4 shadow-xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-20 -mt-20 blur-3xl"></div>
+                        <div className="max-w-5xl mx-auto text-center relative z-10">
+                            <h1 className="text-4xl md:text-6xl font-black mb-6 tracking-tight drop-shadow-md">ქართული იდიომები</h1>
+                            <p className="text-indigo-100 text-lg md:text-2xl font-medium opacity-90 max-w-2xl mx-auto leading-relaxed">ისწავლე და ივარჯიშე ინტერაქტიულად.</p>
+                        </div>
+                    </header>
+
+                    <div className="max-w-2xl mx-auto -mt-10 px-4 relative z-20">
+                        <div className="bg-white/90 backdrop-blur-md rounded-[2.5rem] shadow-xl p-2.5 flex space-x-2 border border-white">
+                            {[
+                                { id: 'FLASHCARDS', label: 'ბარათები', icon: '🎴' },
+                                { id: 'QUIZ', label: 'სავარჯიშო', icon: '💪' },
+                            ].map((tab) => (
+                                <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex-1 flex flex-col md:flex-row items-center justify-center space-y-1 md:space-y-0 md:space-x-3 py-4 md:py-6 rounded-[2rem] font-black transition-all duration-300 ${activeTab === tab.id ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-200 scale-105' : 'text-slate-500 hover:bg-indigo-50/50 hover:text-indigo-600'}`}>
+                                    <span className="text-2xl">{tab.icon}</span>
+                                    <span className="text-sm md:text-lg">{tab.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <main className="max-w-6xl mx-auto py-16 px-4">
+                        {activeTab === 'FLASHCARDS' && (
+                            <div className="flex flex-col items-center justify-center space-y-12 animate-fadeIn py-10">
+                                <div className="text-center mb-4"><h2 className="text-2xl font-black text-slate-800">სწრაფი ბარათები</h2><p className="text-slate-500 font-bold">გამოცადე შენი მეხსიერება</p></div>
+                                <Flashcard idiom={IDIOMS[cardIdx]} />
+                                <div className="flex items-center space-x-8">
+                                    <button onClick={() => setCardIdx((prev) => (prev - 1 + IDIOMS.length) % IDIOMS.length)} className="w-16 h-16 flex items-center justify-center bg-white rounded-3xl shadow-lg border border-slate-100 hover:bg-indigo-600 hover:text-white text-indigo-600 transition-all active:scale-90"><span className="text-2xl">←</span></button>
+                                    <div className="bg-white px-8 py-4 rounded-3xl shadow-sm border border-slate-100"><span className="text-indigo-600 font-black text-2xl">{cardIdx + 1}</span><span className="text-slate-300 font-bold mx-2">/</span><span className="text-slate-400 font-bold text-xl">{IDIOMS.length}</span></div>
+                                    <button onClick={() => setCardIdx((prev) => (prev + 1) % IDIOMS.length)} className="w-16 h-16 flex items-center justify-center bg-white rounded-3xl shadow-lg border border-slate-100 hover:bg-indigo-600 hover:text-white text-indigo-600 transition-all active:scale-90"><span className="text-2xl">→</span></button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'QUIZ' && <div className="animate-fadeIn py-4"><Quiz /></div>}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
